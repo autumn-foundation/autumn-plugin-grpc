@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Documentation
+
+- README "Use buffa": serve and call services with
+  [buffa](https://crates.io/crates/buffa) messages. A codec and a
+  `build.rs` generator, checked in CI by `tests/buffa.rs` and
+  `examples/buffa.rs`. No library change (ADR 0010).
+
 ## [0.4.0] - 2026-11-20
 
 ### Changed

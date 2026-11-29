@@ -50,6 +50,9 @@ tracing = "0.1"
 [dev-dependencies]
 autumn-web = { version = "0.11", default-features = false, features = ["plugin-conformance"] }
 axum = "0.8"
+buffa = "0.9"
+buffa-codegen = "0.9"
+buffa-descriptor = "0.9"
 bytes = "1"
 h2 = "0.4"
 http = "1"
@@ -63,6 +66,8 @@ tower = { version = "0.5", features = ["util"] }
 tonic = { version = "0.14", features = ["transport"] }
 tonic-prost = "0.14"
 tonic-prost-build = "0.14"
+# The buffa example: stubs that use a custom codec.
+tonic-build = { version = "0.14", default-features = false }
 
 [[example]]
 name = "echo"
@@ -72,6 +77,10 @@ path = "examples/echo.rs"
 name = "client"
 path = "examples/client.rs"
 required-features = ["client"]
+
+[[example]]
+name = "buffa"
+path = "examples/buffa.rs"
 
 [[example]]
 name = "readme"

@@ -10,9 +10,10 @@ gRPC plugin for the Autumn web framework, built on tonic 0.14. One crate:
   (pedantic + nursery are on in `Cargo.toml`). Also run it with no features.
 - Test: `cargo test` and `cargo test --features tls,multiplex,client`
 - Coverage: `cargo llvm-cov --features tls,multiplex,client --fail-under-lines 85`
-- Regenerate test code from `proto/echo.proto`:
+- Regenerate test code from `proto/echo.proto` (prost in
+  `tests/generated/`, buffa in `tests/buffa/generated/`):
   `UPDATE_GENERATED=1 cargo test --test codegen`
-- Examples: `cargo run --example echo`,
+- Examples: `cargo run --example echo`, `cargo run --example buffa`,
   `cargo run --example client --features client`
 - Pre-commit hook: `git config core.hooksPath .githooks`
 
@@ -69,6 +70,9 @@ source for all servers; clients have their own), `gate.rs` (shared listener, ADR
   clients at `client_double`, not at a port. Wait with
   `common::settle` or `common::eventually`, not a fixed sleep.
 - No `unwrap`/`expect`/`panic!` in library code. Tests may use them.
+- **buffa stays dev-only** (ADR 0010). The README "Use buffa" snippets are
+  excerpts of `tests/buffa/codec.rs` and `tests/codegen.rs`. Tests:
+  `tests/buffa.rs`.
 - No behavior without a test. Record decisions in `docs/adr/NNNN-*.md`.
 - Docs and comments: short, ASD-STE100 style (simple words, active voice,
   short sentences).
