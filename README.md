@@ -84,6 +84,144 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 Then load the set in the app:
 `tonic::include_file_descriptor_set!("echo_descriptor")`.
 
+### Use buffa
+
+The plugin serves any tonic service, so the message library is your
+choice. [buffa](https://crates.io/crates/buffa) is a pure-Rust protobuf
+library with editions and zero-copy views. It has no tonic codegen, so
+you add two parts. No crate feature is necessary.
+
+```toml
+[dependencies]
+buffa = "0.9"
+
+[build-dependencies]
+buffa-codegen = "0.9"
+buffa-descriptor = "0.9"
+protox = "0.9"
+tonic-build = "0.14"
+```
+
+First, a tonic codec for buffa messages:
+
+```rust,ignore
+// From `tests/buffa/codec.rs`.
+pub struct BuffaCodec<T, U>(PhantomData<fn(T) -> U>);
+
+impl<T, U> Codec for BuffaCodec<T, U>
+where
+    T: Message + Send + 'static,
+    U: Message + Send + 'static,
+{
+    type Encode = T;
+    type Decode = U;
+    type Encoder = BuffaEncoder<T>;
+    type Decoder = BuffaDecoder<U>;
+    // ...
+}
+
+impl<T: Message> Encoder for BuffaEncoder<T> {
+    // ...
+    fn encode(&mut self, item: T, dst: &mut EncodeBuf<'_>) -> Result<(), Status> {
+        item.try_encode(dst)
+            .map_err(|e| Status::internal(e.to_string()))
+    }
+}
+
+impl<U: Message> Decoder for BuffaDecoder<U> {
+    // ...
+    fn decode(&mut self, src: &mut DecodeBuf<'_>) -> Result<Option<U>, Status> {
+        // Like tonic's prost codec: a bad message is INTERNAL.
+        U::decode(src)
+            .map(Some)
+            .map_err(|e| Status::internal(e.to_string()))
+    }
+}
+```
+
+Then, in `build.rs`, make the messages with `buffa-codegen` and the
+stubs with `tonic_build::manual`. The stubs name the codec. Call this
+with `OUT_DIR`:
+
+```rust,ignore
+// From `tests/codegen.rs`.
+fn generate_buffa(protos: &Path, out: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let files = ["echo.proto"];
+    let mut compiler = protox::Compiler::new([protos])?;
+    compiler.include_imports(true).include_source_info(true);
+    compiler.open_files(files)?;
+    let encoded = compiler.encode_file_descriptor_set();
+    // For reflection and exact metric labels.
+    std::fs::write(out.join("echo_descriptor.bin"), &encoded)?;
+    let set = FileDescriptorSet::decode_from_slice(&encoded)?;
+
+    // Messages: one file for each proto package.
+    let mut config = buffa_codegen::CodeGenConfig::default();
+    config.file_per_package = true;
+    let requested = files.map(String::from);
+    for file in buffa_codegen::generate(&set.file, &requested, &config)? {
+        std::fs::write(out.join(&file.name), file.content)?;
+    }
+
+    // Services: tonic stubs with the buffa codec.
+    let mut services = Vec::new();
+    for file in &set.file {
+        let package = file.package.clone().unwrap_or_default();
+        for service in &file.service {
+            let mut stub = tonic_build::manual::Service::builder()
+                .name(service.name.clone().unwrap_or_default())
+                .package(&package);
+            for method in &service.method {
+                let route = method.name.clone().unwrap_or_default();
+                let mut m = tonic_build::manual::Method::builder()
+                    .name(snake_case(&route))
+                    .route_name(&route)
+                    .input_type(rust_type(method.input_type.as_deref()))
+                    .output_type(rust_type(method.output_type.as_deref()))
+                    .codec_path("crate::codec::BuffaCodec");
+                if method.client_streaming == Some(true) {
+                    m = m.client_streaming();
+                }
+                if method.server_streaming == Some(true) {
+                    m = m.server_streaming();
+                }
+                stub = stub.method(m.build());
+            }
+            services.push(stub.build());
+        }
+    }
+    tonic_build::manual::Builder::new()
+        .build_transport(false)
+        .out_dir(out)
+        .compile(&services);
+    Ok(())
+}
+```
+
+`rust_type` maps `.autumn.echo.v1.SayRequest` to `super::SayRequest`, and
+`snake_case` maps `SayHello` to `say_hello`. Both are in
+[`tests/codegen.rs`](tests/codegen.rs). Include the two files in one
+module, and serve the service as usual:
+
+```rust,ignore
+// From `examples/buffa.rs`.
+mod pb {
+    include!("../tests/buffa/generated/autumn.echo.v1.rs");
+    include!("../tests/buffa/generated/autumn.echo.v1.Echo.rs");
+}
+                GrpcPlugin::new()
+                    .add_service(pb::echo_server::EchoServer::new(EchoService))
+                    .file_descriptor_set(DESCRIPTOR),
+```
+
+In an app, the paths are `concat!(env!("OUT_DIR"), "/autumn.echo.v1.rs")`
+and `concat!(env!("OUT_DIR"), "/autumn.echo.v1.Echo.rs")`. Health,
+reflection, metrics, guards and `GrpcClient<T>` work the same. buffa
+messages have a hidden field for unknown fields, so build them with
+`..Default::default()`. [`examples/buffa.rs`](examples/buffa.rs) is the
+full app. [`tests/buffa.rs`](tests/buffa.rs) checks it in CI, also with
+prost peers on the other end.
+
 ## Use app state
 
 Each request has `AppState` in its extensions:
@@ -537,6 +675,7 @@ shutdown hooks: call `handle.shutdown().await` yourself.
 
 ```sh
 cargo run --example client --features client   # a handler that calls gRPC
+cargo run --example buffa                      # buffa messages, not prost
 cargo run --example echo
 grpcurl -plaintext localhost:50051 list
 grpcurl -plaintext -H 'authorization: Bearer demo' \
