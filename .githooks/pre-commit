@@ -1,6 +1,3 @@
 #!/bin/sh
-# Enable with: git config core.hooksPath .githooks
-set -e
-cargo fmt --all --check
-cargo clippy --all-targets --features tls,multiplex,client -- -D warnings
-cargo test --features tls,multiplex,client --quiet
+# Enable: git config core.hooksPath .githooks
+exec cargo xtask pre-commit

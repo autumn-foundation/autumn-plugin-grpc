@@ -11,6 +11,10 @@ keywords = ["grpc", "autumn", "tonic", "plugin", "protobuf"]
 categories = ["web-programming::http-server", "network-programming"]
 exclude = [".github/", "docs/"]
 
+[workspace]
+# The xtask crate is the task runner. It is not published.
+members = [".", "xtask"]
+
 [features]
 default = []
 # TLS and mTLS for the gRPC listener (rustls with the `ring` provider).
