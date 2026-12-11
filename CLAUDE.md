@@ -5,11 +5,14 @@ gRPC plugin for the Autumn web framework, built on tonic 0.14. One crate:
 
 ## Commands
 
+CI runs each gate through `cargo xtask <task>` (`xtask/src/repo.rs`). `cargo xtask list` shows the commands. `cargo xtask ci` runs all CI tasks in order. A new CI step is a task plus one `run: cargo xtask <task>` line. Do not put logic in the YAML.
+
 - Format: `cargo fmt --all` (CI: `--check`)
-- Lint: `cargo clippy --all-targets --features tls,multiplex,client -- -D warnings`
+- Lint: `cargo xtask clippy` (each feature set)
   (pedantic + nursery are on in `Cargo.toml`). Also run it with no features.
-- Test: `cargo test` and `cargo test --features tls,multiplex,client`
-- Coverage: `cargo llvm-cov --features tls,multiplex,client --fail-under-lines 85`
+- Test: `cargo xtask test` (each feature set)
+- Coverage: `cargo xtask coverage` (85% of the lines)
+- Before a commit: `cargo xtask pre-commit` (the git hook runs it)
 - Regenerate test code from `proto/echo.proto` (prost in
   `tests/generated/`, buffa in `tests/buffa/generated/`):
   `UPDATE_GENERATED=1 cargo test --test codegen`
