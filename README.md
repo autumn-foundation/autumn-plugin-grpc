@@ -53,13 +53,13 @@ snippets in this README. `EchoServer` and `EchoClient` come from
 
 ```toml
 [dependencies]
-autumn-plugin-grpc = "0.4"
+autumn-plugin-grpc = "0.5"
 # With TLS:
-# autumn-plugin-grpc = { version = "0.4", features = ["tls"] }
+# autumn-plugin-grpc = { version = "0.5", features = ["tls"] }
 # On Autumn's HTTP port:
-# autumn-plugin-grpc = { version = "0.4", features = ["multiplex"] }
+# autumn-plugin-grpc = { version = "0.5", features = ["multiplex"] }
 # To call gRPC services from handlers:
-# autumn-plugin-grpc = { version = "0.4", features = ["client"] }
+# autumn-plugin-grpc = { version = "0.5", features = ["client"] }
 ```
 
 The crate re-exports `tonic`, `tonic_health` and `tonic_reflection`. Use
@@ -686,6 +686,7 @@ grpcurl -plaintext -H 'authorization: Bearer demo' \
 
 | autumn-plugin-grpc | autumn-web | tonic | MSRV |
 |---|---|---|---|
+| 0.5 | 0.12 | 0.14 | 1.97 |
 | 0.4 | 0.11 | 0.14 | 1.97 |
 | 0.3 | 0.10 | 0.14 | 1.97 |
 | 0.2 | 0.9 | 0.14 | 1.88 |
