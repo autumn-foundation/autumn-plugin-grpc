@@ -1,6 +1,6 @@
 [package]
 name = "autumn-plugin-grpc"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.97.0"
 license = "Apache-2.0"
@@ -29,7 +29,7 @@ client = ["tonic/channel", "dep:hyper-util"]
 
 [dependencies]
 # Core surface only. Cargo unifies features with the host app.
-autumn-web = { version = "0.11", default-features = false }
+autumn-web = { version = "0.12", default-features = false }
 axum = { version = "0.8", default-features = false }
 bytes = "1"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
@@ -52,7 +52,7 @@ tower = { version = "0.5", default-features = false, features = ["util"] }
 tracing = "0.1"
 
 [dev-dependencies]
-autumn-web = { version = "0.11", default-features = false, features = ["plugin-conformance"] }
+autumn-web = { version = "0.12", default-features = false, features = ["plugin-conformance"] }
 axum = "0.8"
 buffa = "0.9"
 buffa-codegen = "0.9"
